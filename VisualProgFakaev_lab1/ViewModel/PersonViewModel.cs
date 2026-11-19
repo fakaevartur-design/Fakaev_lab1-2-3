@@ -2,9 +2,11 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using Newtonsoft.Json;
 using VisualProgFakaev_lab1.Helper;
 using VisualProgFakaev_lab1.Model;
 using VisualProgFakaev_lab1.View;
@@ -13,8 +15,27 @@ namespace VisualProgFakaev_lab1.ViewModel
 {
     public class PersonViewModel : INotifyPropertyChanged
     {
-        // 1. ДВЕ КОЛЛЕКЦИИ:
-        // База данных (хранит число RoleId)
+        // 1. Путь к файлу PersonData.json (сохраняем в проект для отображения в Visual Studio и дублируем в bin\Debug)
+        private static string GetFilePath()
+        {
+            string projectPath = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\DataModels\PersonData.json"));
+            if (File.Exists(projectPath)) return projectPath;
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"DataModels\PersonData.json");
+        }
+        private readonly string path = GetFilePath();
+
+        public string Error { get; set; }
+        private string _jsonPersons = string.Empty;
+
+        // Настройки для сериализации/десериализации формата даты "dd.MM.yyyy"
+        private readonly JsonSerializerSettings jsonSettings = new JsonSerializerSettings
+        {
+            DateFormatString = "dd.MM.yyyy",
+            Formatting = Formatting.Indented
+        };
+
+        // 2. ДВЕ КОЛЛЕКЦИИ:
+        // Базовая коллекция (хранит Id, RoleId, FirstName, LastName, Birthday)
         private static ObservableCollection<Person> listPerson;
         public ObservableCollection<Person> ListPerson
         {
@@ -26,7 +47,7 @@ namespace VisualProgFakaev_lab1.ViewModel
             }
         }
 
-        // Коллекция для экрана (хранит текст RoleName)
+        // Коллекция для экрана DPO (хранит текстовое название RoleName)
         private static ObservableCollection<PersonDPO> listPersonDpo;
         public ObservableCollection<PersonDPO> ListPersonDpo
         {
@@ -37,41 +58,6 @@ namespace VisualProgFakaev_lab1.ViewModel
                 OnPropertyChanged(nameof(ListPersonDpo));
             }
         }
-
-        // 2. СТАТИЧЕСКИЙ КОНСТРУКТОР: начальные тестовые данные
-        static PersonViewModel()
-        {
-            listPerson = new ObservableCollection<Person>
-                {
-                    new Person { Id = 1, RoleId = 1, FirstName = "Иван", LastName = "Иванов", Birthday = new DateTime(1980, 02, 28) },
-                    new Person { Id = 2, RoleId = 2, FirstName = "Петр", LastName = "Петров", Birthday = new DateTime(1981, 03, 20) },
-                    new Person { Id = 3, RoleId = 3, FirstName = "Виктор", LastName = "Викторов", Birthday = new DateTime(1982, 04, 15) },
-                    new Person { Id = 4, RoleId = 3, FirstName = "Сидор", LastName = "Сидоров", Birthday = new DateTime(1983, 05, 10) }
-                };
-
-            // Превращаем Person в PersonDPO для показа на экране
-            listPersonDpo = new ObservableCollection<PersonDPO>();
-            foreach (var person in listPerson)
-            {
-                // Ищем название роли по её Id с помощью нашего FindRole:
-                FindRole finder = new FindRole(person.RoleId);
-                List<Role> roles = RoleViewModel.Roles.ToList();
-                Role foundRole = roles.Find(finder.RolePredicate);
-
-                string roleName = foundRole != null ? foundRole.NameRole : "Не указана";
-
-                listPersonDpo.Add(new PersonDPO
-                {
-                    Id = person.Id,
-                    RoleName = roleName,
-                    FirstName = person.FirstName,
-                    LastName = person.LastName,
-                    Birthday = person.Birthday
-                });
-            }
-        }
-
-        public PersonViewModel() { }
 
         // 3. Выделенный сотрудник в таблице
         private PersonDPO selectedPersonDpo;
@@ -85,13 +71,95 @@ namespace VisualProgFakaev_lab1.ViewModel
             }
         }
 
-        // 4. Поиск максимального Id
+        // 4. Конструктор: загрузка из JSON и формирование списка для экрана
+        public PersonViewModel()
+        {
+            ListPerson = LoadPerson();
+            ListPersonDpo = GetListPersonDpo();
+        }
+
+        // Чтение из JSON (Десериализация)
+        public ObservableCollection<Person> LoadPerson()
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    _jsonPersons = File.ReadAllText(path);
+                    if (!string.IsNullOrEmpty(_jsonPersons))
+                    {
+                        listPerson = JsonConvert.DeserializeObject<ObservableCollection<Person>>(_jsonPersons, jsonSettings);
+                        return listPerson;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Error = "Ошибка чтения JSON: " + ex.Message;
+            }
+
+            return new ObservableCollection<Person>();
+        }
+
+        // Формирование экранной коллекции PersonDPO по данным Person и ролям
+        public ObservableCollection<PersonDPO> GetListPersonDpo()
+        {
+            var dpos = new ObservableCollection<PersonDPO>();
+            if (listPerson != null)
+            {
+                foreach (var person in listPerson)
+                {
+                    FindRole finder = new FindRole(person.RoleId);
+                    List<Role> roles = RoleViewModel.Roles != null ? RoleViewModel.Roles.ToList() : new List<Role>();
+                    Role foundRole = roles.Find(finder.RolePredicate);
+
+                    string roleName = foundRole != null ? foundRole.NameRole : "Не указана";
+
+                    dpos.Add(new PersonDPO
+                    {
+                        Id = person.Id,
+                        RoleName = roleName,
+                        FirstName = person.FirstName,
+                        LastName = person.LastName,
+                        Birthday = person.Birthday
+                    });
+                }
+            }
+            return dpos;
+        }
+
+        // Запись в JSON (Сериализация)
+        private void SaveChanges(ObservableCollection<Person> persons)
+        {
+            try
+            {
+                var jsonPerson = JsonConvert.SerializeObject(persons, jsonSettings);
+                File.WriteAllText(path, jsonPerson);
+
+                // Синхронизируем с bin\Debug
+                string binPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"DataModels\PersonData.json");
+                if (path != binPath && File.Exists(binPath))
+                {
+                    File.WriteAllText(binPath, jsonPerson);
+                }
+            }
+            catch (IOException e)
+            {
+                Error = "Ошибка записи json файла:\n" + e.Message;
+                MessageBox.Show(Error, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // Поиск максимального Id
         public int MaxId()
         {
             int max = 0;
-            foreach (var p in listPerson)
+            if (listPerson != null)
             {
-                if (max < p.Id) max = p.Id;
+                foreach (var p in listPerson)
+                {
+                    if (max < p.Id) max = p.Id;
+                }
             }
             return max;
         }
@@ -119,9 +187,8 @@ namespace VisualProgFakaev_lab1.ViewModel
                     };
 
                     wnPerson.DataContext = per;
-                    // Заполняем выпадающий список должностями из RoleViewModel:
                     wnPerson.CbRole.ItemsSource = RoleViewModel.Roles;
-                    if (RoleViewModel.Roles.Count > 0)
+                    if (RoleViewModel.Roles != null && RoleViewModel.Roles.Count > 0)
                     {
                         wnPerson.CbRole.SelectedIndex = 0;
                     }
@@ -129,14 +196,17 @@ namespace VisualProgFakaev_lab1.ViewModel
                     if (wnPerson.ShowDialog() == true)
                     {
                         Role selectedRole = (Role)wnPerson.CbRole.SelectedItem;
-                        per.RoleName = selectedRole.NameRole;
+                        per.RoleName = selectedRole != null ? selectedRole.NameRole : "Не указана";
 
                         // Добавляем в коллекцию для экрана:
                         ListPersonDpo.Add(per);
 
-                        // И синхронно добавляем в базу:
-                        Person p = new Person(per.Id, selectedRole.Id, per.FirstName, per.LastName, per.Birthday);
+                        // И синхронно добавляем в базовый список:
+                        Person p = new Person(per.Id, selectedRole != null ? selectedRole.Id : 0, per.FirstName, per.LastName, per.Birthday);
                         ListPerson.Add(p);
+
+                        // Сохраняем в JSON-файл:
+                        SaveChanges(ListPerson);
 
                         SelectedPersonDpo = per;
                     }
@@ -163,12 +233,15 @@ namespace VisualProgFakaev_lab1.ViewModel
                     wnPerson.CbRole.ItemsSource = RoleViewModel.Roles;
 
                     // Выбираем в выпадающем списке текущую роль сотрудника:
-                    foreach (Role r in RoleViewModel.Roles)
+                    if (RoleViewModel.Roles != null)
                     {
-                        if (r.NameRole == tempPerson.RoleName)
+                        foreach (Role r in RoleViewModel.Roles)
                         {
-                            wnPerson.CbRole.SelectedItem = r;
-                            break;
+                            if (r.NameRole == tempPerson.RoleName)
+                            {
+                                wnPerson.CbRole.SelectedItem = r;
+                                break;
+                            }
                         }
                     }
 
@@ -177,7 +250,7 @@ namespace VisualProgFakaev_lab1.ViewModel
                         Role selectedRole = (Role)wnPerson.CbRole.SelectedItem;
 
                         // 1. Обновляем экранную модель:
-                        SelectedPersonDpo.RoleName = selectedRole.NameRole;
+                        SelectedPersonDpo.RoleName = selectedRole != null ? selectedRole.NameRole : "Не указана";
                         SelectedPersonDpo.FirstName = tempPerson.FirstName;
                         SelectedPersonDpo.LastName = tempPerson.LastName;
                         SelectedPersonDpo.Birthday = tempPerson.Birthday;
@@ -187,11 +260,14 @@ namespace VisualProgFakaev_lab1.ViewModel
                         Person p = ListPerson.ToList().Find(finder.PersonPredicate);
                         if (p != null)
                         {
-                            p.RoleId = selectedRole.Id;
+                            p.RoleId = selectedRole != null ? selectedRole.Id : 0;
                             p.FirstName = tempPerson.FirstName;
                             p.LastName = tempPerson.LastName;
                             p.Birthday = tempPerson.Birthday;
                         }
+
+                        // 3. Сохраняем в JSON-файл:
+                        SaveChanges(ListPerson);
                     }
                 },
                 (obj) => SelectedPersonDpo != null && ListPersonDpo.Count > 0));
@@ -223,6 +299,9 @@ namespace VisualProgFakaev_lab1.ViewModel
                         {
                             ListPerson.Remove(p);
                         }
+
+                        // Сохраняем в JSON-файл:
+                        SaveChanges(ListPerson);
                     }
                 },
                 (obj) => SelectedPersonDpo != null && ListPersonDpo.Count > 0));

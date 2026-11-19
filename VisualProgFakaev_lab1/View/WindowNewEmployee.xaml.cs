@@ -10,6 +10,19 @@ namespace VisualProgFakaev_lab1.View
             InitializeComponent();
         }
 
+        // Переключение видимости календаря при изменении видимости текстового поля
+        private void tbBirthday_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (tbBirthday.Visibility == Visibility.Hidden)
+            {
+                ClBirthday.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                ClBirthday.Visibility = Visibility.Hidden;
+            }
+        }
+
         private void BtnSave_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is PersonDPO person)

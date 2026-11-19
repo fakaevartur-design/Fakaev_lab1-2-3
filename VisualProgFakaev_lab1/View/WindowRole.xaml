@@ -1,0 +1,48 @@
+﻿<Window x:Class="VisualProgFakaev_lab1.View.WindowRole"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            Title="Справочник должностей" Height="400" Width="450"
+            WindowStartupLocation="CenterScreen">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <!-- Верхняя строка: панель с кнопками -->
+            <RowDefinition Height="Auto"/>
+            <!-- Нижняя строка: таблица с данными -->
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ПАНЕЛЬ КНОПОК -->
+        <WrapPanel Grid.Row="0" Margin="0,0,0,10">
+            <!-- Кнопка 1: Добавить (привязана к команде AddRole) -->
+            <Button Content="Добавить" Width="110" Height="28" Margin="0,0,10,0"
+                        Command="{Binding AddRole}"/>
+
+            <!-- Кнопка 2: Редактировать (привязана к команде EditRole) -->
+            <Button Content="Редактировать" Width="110" Height="28" Margin="0,0,10,0"
+                        Command="{Binding EditRole}"/>
+
+            <!-- Кнопка 3: Удалить (привязана к команде DeleteRole) -->
+            <Button Content="Удалить" Width="110" Height="28"
+                        Command="{Binding DeleteRole}"/>
+        </WrapPanel>
+
+        <!-- ТАБЛИЦА СО СПИСКОМ ДОЛЖНОСТЕЙ -->
+        <!-- ItemsSource: откуда брать данные (список ListRole) -->
+        <!-- SelectedItem: куда сохранять выбранную пользователем строку (в свойство SelectedRole) -->
+        <ListView Grid.Row="1"
+            ItemsSource="{Binding ListRole}"
+            SelectedItem="{Binding SelectedRole}">
+            <ListView.View>
+                <GridView>
+                    <!-- Колонка 1: Код должности -->
+                    <GridViewColumn Header="Код" Width="60"
+                         DisplayMemberBinding="{Binding Id}"/>
+
+                    <!-- Колонка 2: Название должности -->
+                    <GridViewColumn Header="Наименование должности" Width="300"
+                         DisplayMemberBinding="{Binding NameRole}"/>
+                </GridView>
+            </ListView.View>
+        </ListView>
+    </Grid>
+</Window>

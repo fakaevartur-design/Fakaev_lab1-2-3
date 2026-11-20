@@ -50,12 +50,13 @@
             Margin="0,3" Height="24"
             VerticalContentAlignment="Center"/>
 
-        <!-- Выпадающий список должностей -->
+        <!-- Выпадающий список должностей со связью RoleId -->
         <Label Grid.Row="3" Grid.Column="0" Content="Должность:"
             Margin="0,3"/>
         <ComboBox Grid.Row="3" Grid.Column="1" x:Name="CbRole"
-            DisplayMemberPath="NameRole" Margin="0,3"
-            Height="24"/>
+            DisplayMemberPath="NameRole" SelectedValuePath="Id"
+            SelectedValue="{Binding RoleId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            Margin="0,3" Height="24"/>
 
         <!-- Дата рождения: Текстовое поле (при просмотре) и Календарь (при редактировании) -->
         <Label Grid.Row="4" Grid.Column="0" Content="Дата рождения:"

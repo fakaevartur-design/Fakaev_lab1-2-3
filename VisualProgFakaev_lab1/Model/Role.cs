@@ -1,36 +1,52 @@
-﻿using System.ComponentModel;
+﻿using System.Collections.Generic;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace VisualProgFakaev_lab1.Model
 {
-    public class Role
+    /// <summary>
+    /// Класс должность сотрудника
+    /// </summary>
+    public class Role : INotifyPropertyChanged
     {
-        // Номер должностиp
         public int Id { get; set; }
 
-        // Название должности
-        public string NameRole { get; set; }
+        private string nameRole;
+        public string NameRole
+        {
+            get => nameRole;
+            set
+            {
+                nameRole = value;
+                OnPropertyChanged(nameof(NameRole));
+            }
+        }
 
-        // Пустой конструктор
-        public Role() { }
+        public Role()
+        {
+            this.Persons = new HashSet<Person>();
+        }
 
-        // Конструктор, чтобы быстро заполнить данные
-        public Role(int id, string nameRole)
+        public Role(int id, string nameRole) : this()
         {
             this.Id = id;
             this.NameRole = nameRole;
         }
+
         public Role ShallowCopy()
         {
             return (Role)this.MemberwiseClone();
         }
 
+        /// <summary>
+        /// Коллекция Persons для связи с классом Person
+        /// </summary>
+        public virtual ICollection<Person> Persons { get; set; }
+
         public event PropertyChangedEventHandler PropertyChanged;
-        protected virtual void OnPropertyChanged([CallerMemberName]
-            string propertyName = "")
+        protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = "")
         {
-            PropertyChanged?.Invoke(this, new
-            PropertyChangedEventArgs(propertyName));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 }

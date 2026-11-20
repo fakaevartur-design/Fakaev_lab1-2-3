@@ -25,7 +25,7 @@ namespace VisualProgFakaev_lab1.View
 
         private void BtnSave_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is PersonDPO person)
+            if (DataContext is Person person)
             {
                 if (string.IsNullOrWhiteSpace(person.LastName))
                 {
@@ -37,7 +37,7 @@ namespace VisualProgFakaev_lab1.View
                     MessageBox.Show("Пожалуйста, введите имя сотрудника.", "Предупреждение", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
-                if (CbRole.SelectedItem == null)
+                if (CbRole.SelectedValue == null)
                 {
                     MessageBox.Show("Пожалуйста, выберите должность сотрудника.", "Предупреждение", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
